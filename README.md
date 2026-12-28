@@ -43,9 +43,9 @@ python3 -m unittest discover -s tests -v # 4 个单元测试
 ## 路线图
 
 - [x] 滚动窗口、水位线、迟到丢弃与计数
-- [ ] 滑动窗口与会话窗口
-- [ ] Kafka 消费端与 ClickHouse 输出端示例
-- [ ] 与 data-viz-kit 指标接口联调
+- [x] 滑动窗口与会话窗口
+- [x] Kafka 消费端与 ClickHouse 输出端示例
+- [x] 与 data-viz-kit 指标接口联调
 
 ## License
 
