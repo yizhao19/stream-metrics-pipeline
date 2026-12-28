@@ -42,3 +42,22 @@ class WindowAggregatorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SlidingAndSessionTest(unittest.TestCase):
+    def test_sliding_window_snapshot(self):
+        from stream_metrics import SlidingWindowAggregator
+        agg = SlidingWindowAggregator(window_size=300, slide=60)
+        for ts in (10, 100, 200, 400):
+            agg.add(Event("/home", ts))
+        snapshot = agg.snapshot(at=300)
+        self.assertEqual(snapshot[0].count, 3)
+
+    def test_session_window_splits_on_gap(self):
+        from stream_metrics import SessionWindowAggregator
+        agg = SessionWindowAggregator(gap=1800)
+        agg.add(Event("user-1", 0))
+        agg.add(Event("user-1", 600))
+        finished = agg.add(Event("user-1", 3600))
+        self.assertEqual(finished[0].count, 2)
+        self.assertEqual(agg.flush()[0].count, 1)
