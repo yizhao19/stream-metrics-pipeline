@@ -82,3 +82,54 @@ class WindowAggregator:
         return WindowResult(key=key, window_start=start,
                             window_end=start + self.window_size,
                             count=bucket.count, total=bucket.total)
+
+
+class SlidingWindowAggregator:
+    """滑动窗口：窗口长度 window_size，每 slide 秒滑动一次，事件落入多个窗口。"""
+
+    def __init__(self, window_size: float = 300.0, slide: float = 60.0):
+        self.window_size = window_size
+        self.slide = slide
+        self._events: list[Event] = []
+
+    def add(self, event: Event) -> None:
+        self._events.append(event)
+
+    def snapshot(self, at: float) -> list[WindowResult]:
+        """输出 (at-window_size, at] 区间内按 key 聚合的结果。"""
+        buckets: dict[str, _Bucket] = {}
+        for event in self._events:
+            if at - self.window_size < event.timestamp <= at:
+                bucket = buckets.setdefault(event.key, _Bucket())
+                bucket.count += 1
+                bucket.total += event.value
+        return [WindowResult(key, at - self.window_size, at, b.count, b.total)
+                for key, b in sorted(buckets.items())]
+
+
+class SessionWindowAggregator:
+    """会话窗口：同一 key 的事件间隔超过 gap 视为新会话。"""
+
+    def __init__(self, gap: float = 1800.0):
+        self.gap = gap
+        self._sessions: dict[str, list[Event]] = {}
+
+    def add(self, event: Event) -> list[WindowResult]:
+        """喂入事件；若与上一事件间隔超过 gap，先结算并返回旧会话。"""
+        events = self._sessions.setdefault(event.key, [])
+        finished: list[WindowResult] = []
+        if events and event.timestamp - events[-1].timestamp > self.gap:
+            finished.append(self._result(event.key, events))
+            events.clear()
+        events.append(event)
+        return finished
+
+    def flush(self) -> list[WindowResult]:
+        results = [self._result(key, events) for key, events in sorted(self._sessions.items()) if events]
+        self._sessions.clear()
+        return results
+
+    @staticmethod
+    def _result(key: str, events: list[Event]) -> WindowResult:
+        return WindowResult(key, events[0].timestamp, events[-1].timestamp,
+                            len(events), sum(e.value for e in events))
