@@ -5,6 +5,14 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
+## 业务场景
+
+**问题**：运营大屏要分钟级 PV、活跃、转化，事件却乱序、迟到到达。按到达时间简单求和，指标会错位甚至重复，业务方不敢用。
+
+**方案**：按事件时间滚动窗口聚合，水位线决定窗口何时输出，容忍延迟内的乱序事件正确归窗、过迟事件丢弃并计数；滑动/会话窗口覆盖近 N 分钟与用户会话分析；Kafka 输入、ClickHouse 输出有生产示例。
+
+**效果**：示例中乱序事件正确计入所属分钟、过迟事件被丢弃计数，窗口指标可直接喂给 data-viz-kit 大屏。6 个单元测试覆盖触发、乱序、迟到、滑动与会话。
+
 ## 为什么需要它
 
 实时指标（分钟级 PV、活跃用户、转化率）最容易错的地方不是求和，而是时间：
